@@ -4,6 +4,7 @@ import { GaussianSplattingRenderer } from './renderer/GaussianSplattingRenderer'
 import { WebXRController } from './xr/WebXRController';
 import { UIManager } from './ui/UIManager';
 import { Stats } from './utils/Stats';
+import { SparkRenderer } from '@sparkjsdev/spark';
 
 /**
  * Main application class for WebXR 3DGS Viewer
@@ -32,7 +33,7 @@ class WebXRViewer {
     // Initialize Three.js renderer
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: false, // 3dgs does not benefit from antialiasing
       alpha: true,
       preserveDrawingBuffer: false,
       powerPreference: 'high-performance',
@@ -46,6 +47,11 @@ class WebXRViewer {
 
     // Initialize scene and camera
     this.scene = new THREE.Scene();
+    const spark = new SparkRenderer({
+      renderer: this.renderer,
+      maxStdDev: Math.sqrt(5),
+    });
+    this.scene.add(spark);
     this.scene.background = new THREE.Color(0x1a1a1a);
 
     const aspectRatio = window.innerWidth / window.innerHeight;
@@ -63,10 +69,6 @@ class WebXRViewer {
     // Add camera to the rig (it will be parented in VR mode)
     // Note: Camera will be temporarily removed from rig when not in VR
     // to allow orbit controls to work properly
-
-    // Add basic lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1);
-    this.scene.add(ambientLight);
 
     // Initialize components
     this.stats = new Stats();
@@ -96,6 +98,12 @@ class WebXRViewer {
     btnLoadModel?.addEventListener('click', () => this.loadModel());
     btnResetView?.addEventListener('click', () => this.resetView());
     btnFullscreen?.addEventListener('click', () => this.toggleFullscreen());
+
+    const splatCountSelect = document.getElementById('splat-count') as HTMLSelectElement;
+    splatCountSelect?.addEventListener('change', (e) => {
+      const count = parseInt((e.target as HTMLSelectElement).value);
+      this.setSplatCount(count);
+    });
 
     btnToggleVR?.addEventListener('click', async () => {
       try {
@@ -149,6 +157,16 @@ class WebXRViewer {
   }
 
   /**
+   * Set the maximum splat count
+   */
+  private setSplatCount(count: number): void {
+    if (this.gsSplattingRenderer) {
+      this.gsSplattingRenderer.setSplatCount(count);
+      this.uiManager.addMessage(`Max splats set to ${count.toLocaleString()}`, 'info');
+    }
+  }
+
+  /**
    * Public method to load demo model
    */
   public async loadDemoModel(): Promise<void> {
@@ -177,7 +195,7 @@ class WebXRViewer {
         this.gsSplattingRenderer = new GaussianSplattingRenderer(this.scene, this.renderer);
       }
 
-      // Load from URL if provided, otherwise load demoEO
+      // Load from URL if provided, otherwise load demo
       if (url) {
         await this.gsSplattingRenderer.loadFromURL(url, onProgress);
       } else {
@@ -186,7 +204,19 @@ class WebXRViewer {
 
       this.uiManager.setLoadingProgress(1);
       this.uiManager.setStatus('Model loaded successfully!');
-      this.uiManager.addMessage('Model ready for visualization', 'success');
+
+      // Display splat metadata
+      const metadata = this.gsSplattingRenderer.getSplatMetadata();
+      if (metadata) {
+        console.log('Splat Metadata:', metadata);
+        this.uiManager.addMessage(
+          `Loaded ${metadata.numSplats.toLocaleString()} splats (max: ${metadata.maxSplats.toLocaleString()})`,
+          'success'
+        );
+      } else {
+        this.uiManager.addMessage('Model ready for visualization', 'success');
+      }
+
       this.resetView();
       loadedSuccessfully = true;
     } catch (error) {

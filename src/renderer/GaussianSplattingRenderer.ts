@@ -8,7 +8,8 @@ export class GaussianSplattingRenderer {
   private scene: THREE.Scene;
   private renderer: THREE.WebGLRenderer;
   private splats: any[] = []; // Using any[] to avoid type issues with Spark
-  private splatCount: number = 0;
+  private currentSplat: SplatMesh | null = null;
+  private splatCount: number = 50000;
   private isLoading: boolean = false;
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
@@ -55,19 +56,18 @@ export class GaussianSplattingRenderer {
       // Create SplatMesh with URL
       const splatMesh = new SplatMesh({
         packedSplats: splats,
+        maxSplats: this.splatCount || 50000,
       });
 
       // Position the splat
       splatMesh.position.set(0, 0, 0);
       splatMesh.quaternion.set(0, 0, 0, 1);
       splatMesh.rotateX(Math.PI); // Fix upside-down orientation when source uses different up-axis
+      this.currentSplat = splatMesh;
 
       // Add to scene
       this.scene.add(splatMesh);
       this.splats.push(splatMesh);
-
-      // Estimate splat count (Spark typically loads 50k-100k splats)
-      this.splatCount = 75000;
 
       console.log(`Successfully loaded 3DGS model from: ${url}`);
       this.isLoading = false;
@@ -82,8 +82,7 @@ export class GaussianSplattingRenderer {
    * Load demo model from example URL
    */
   public async loadDemo(onProgress?: (perc: number) => void): Promise<void> {
-    const basePath = (window as any).__BASE_PATH__ || '/3dgs/';
-    const demoURL = `${basePath}assets/butterfly.spz`;
+    const demoURL = `/assets/butterfly.spz`;
     return this.loadFromURL(demoURL, onProgress);
   }
 
@@ -91,7 +90,35 @@ export class GaussianSplattingRenderer {
    * Get the count of splats in the scene
    */
   public getSplatCount(): number {
-    return this.splatCount;
+    // Return actual loaded splat count from currentSplat if available
+    if (this.currentSplat) {
+      return this.currentSplat.packedSplats.numSplats;
+    }
+    return 0;
+  }
+
+  public setSplatCount(count: number): void {
+    this.splatCount = count;
+
+    // Update maxSplats on existing SplatMesh instances
+    this.splats.forEach((splat) => {
+      if (splat.maxSplats !== undefined) {
+        splat.maxSplats = count;
+        console.log(`Updated maxSplats to ${count} for existing SplatMesh`);
+      }
+    });
+  }
+
+  /**
+   * Get metadata about the currently loaded splat model
+   */
+  public getSplatMetadata(): any {
+    if (!this.currentSplat) return null;
+    const packedSplats = this.currentSplat.packedSplats;
+    return {
+      numSplats: packedSplats.numSplats,
+      maxSplats: packedSplats.maxSplats,
+    };
   }
 
   /**

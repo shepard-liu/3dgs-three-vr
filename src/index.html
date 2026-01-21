@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -89,6 +90,28 @@
       cursor: not-allowed;
     }
 
+    select {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #667eea;
+      background: rgba(102, 126, 234, 0.1);
+      color: white;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    select:focus {
+      outline: none;
+      background: rgba(102, 126, 234, 0.2);
+      box-shadow: 0 0 8px rgba(102, 126, 234, 0.4);
+    }
+
+    select option {
+      background: #1a1a1a;
+      color: white;
+    }
+
     #model-url {
       padding: 8px 12px;
       border-radius: 6px;
@@ -162,6 +185,7 @@
     }
   </style>
 </head>
+
 <body>
   <canvas id="canvas"></canvas>
 
@@ -181,17 +205,22 @@
   </div>
 
   <div id="controls">
-    <input
-      type="text"
-      id="model-url"
-      placeholder="Paste .ply/.spz URL here or leave empty for demo"
-    />
-    <button id="btn-load-model">Load  Model</button>
+    <input type="text" id="model-url" placeholder="Paste .ply/.spz URL here or leave empty for demo" />
+    <button id="btn-load-model">Load Model</button>
     <button id="btn-toggle-vr">VR Mode</button>
     <button id="btn-reset-view">Reset View</button>
     <button id="btn-fullscreen">Fullscreen</button>
+    <select id="splat-count">
+      <option value="10000">10k Splats</option>
+      <option value="50000" selected>50k Splats</option>
+      <option value="100000">100k Splats</option>
+      <option value="250000">250k Splats</option>
+      <option value="500000">500k Splats</option>
+      <option value="1000000">1M Splats</option>
+    </select>
   </div>
 
   <script src="./index.ts"></script>
 </body>
+
 </html>

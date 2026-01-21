@@ -225,17 +225,11 @@ export class WebXRController {
     if (!gamepad.axes || gamepad.axes.length < 2) return;
 
     // Left stick axes (typically axes[2] and axes[3] for left stick)
-    const axisX = gamepad.axes[2];
-    const axisY = gamepad.axes[3];
-
-    // Apply deadzone
-    const moveX = Math.abs(axisX) > this.deadzone ? -axisX : 0;
-    const moveY = Math.abs(axisY) > this.deadzone ? -axisY : 0;
-
-    if (moveX === 0 && moveY === 0) return;
+    const axisX = -gamepad.axes[2];
+    const axisY = -gamepad.axes[3];
 
     // Debug: Log stick movement
-    console.log(`[VR] LEFT STICK: X=${moveX.toFixed(2)}, Y=${moveY.toFixed(2)}`);
+    console.log(`[VR] LEFT STICK: X=${axisX.toFixed(2)}, Y=${axisY.toFixed(2)}`);
 
     // Calculate movement in rig's local space
     const movement = new THREE.Vector3();
@@ -253,14 +247,16 @@ export class WebXRController {
     forward.normalize();
 
     // Apply movement to the rig
-    movement.addScaledVector(right, moveX * this.movementSpeed * deltaTime);
-    movement.addScaledVector(forward, -moveY * this.movementSpeed * deltaTime);
+    movement.addScaledVector(right, axisX * this.movementSpeed * deltaTime);
+    movement.addScaledVector(forward, -axisY * this.movementSpeed * deltaTime);
 
     this.cameraRig.position.add(movement);
   }
 
   /**
    * Handle camera rig direction control with right stick
+   * Uses quaternions with up vector constrained to camera's current orientation
+   * This accounts for head tracking rotation
    */
   private handleDirectionControl(gamepad: Gamepad, deltaTime: number): void {
     if (!gamepad.axes || gamepad.axes.length < 4) return;
@@ -269,100 +265,21 @@ export class WebXRController {
     const axisX = gamepad.axes[2];
     const axisY = gamepad.axes[3];
 
-    // Apply deadzone
-    const rotateX = Math.abs(axisX) > this.deadzone ? axisX : 0;
-    const rotateY = Math.abs(axisY) > this.deadzone ? axisY : 0;
-
-    if (rotateX === 0 && rotateY === 0) return;
+    if (axisX === 0 && axisY === 0) return;
 
     // Debug: Log stick movement
-    console.log(`[VR] RIGHT STICK: X=${rotateX.toFixed(2)}, Y=${rotateY.toFixed(2)}`);
+    console.log(`[VR] RIGHT STICK: X=${axisX.toFixed(2)}, Y=${axisY.toFixed(2)}`);
 
-    // Update yaw (horizontal rotation) - only yaw is applied to rig
-    // Pitch is handled by the headset's natural tracking
-    this.rigYaw -= rotateX * this.rotationSpeed * deltaTime;
+    // Get camera's coordinate frame in world space
+    // This accounts for the user's head rotation from tracking
+    const upVector = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
 
-    // Apply rotation to rig (only Y-axis rotation for horizontal turning)
-    // This allows the user to rotate their play space while maintaining natural head tracking
-    this.cameraRig.rotation.y = this.rigYaw;
-  }
+    // Yaw rotation around camera's up vector (left/right rotation - accounts for head tilt)
+    const yawQuat = new THREE.Quaternion();
+    yawQuat.setFromAxisAngle(upVector, -axisX * this.rotationSpeed * deltaTime);
 
-  /**
-   * Debug controller state
-   */
-  private debugControllers(leftGamepad: Gamepad | null, rightGamepad: Gamepad | null): void {
-    const now = Date.now();
-
-    // Check for button presses
-    if (leftGamepad) {
-      this.debugButtons('LEFT', leftGamepad);
-    }
-    if (rightGamepad) {
-      this.debugButtons('RIGHT', rightGamepad);
-    }
-
-    // Periodic axis summary (throttled)
-    if (now - this.lastDebugLog > this.debugLogInterval) {
-      this.lastDebugLog = now;
-
-      if (leftGamepad && leftGamepad.axes) {
-        const axes = leftGamepad.axes;
-        if (axes.some((a) => Math.abs(a) > this.deadzone)) {
-          console.log(
-            '[VR] LEFT Controller Axes:',
-            axes.map((a, i) => `[${i}]:${a.toFixed(2)}`).join(' ')
-          );
-        }
-      }
-
-      if (rightGamepad && rightGamepad.axes) {
-        const axes = rightGamepad.axes;
-        if (axes.some((a) => Math.abs(a) > this.deadzone)) {
-          console.log(
-            '[VR] RIGHT Controller Axes:',
-            axes.map((a, i) => `[${i}]:${a.toFixed(2)}`).join(' ')
-          );
-        }
-      }
-    }
-  }
-
-  /**
-   * Debug button states
-   */
-  private debugButtons(hand: string, gamepad: Gamepad): void {
-    if (!gamepad.buttons) return;
-
-    const key = hand;
-    const lastStates = this.lastButtonStates.get(key) || [];
-
-    gamepad.buttons.forEach((button, index) => {
-      const isPressed = button.pressed;
-      const wasPressed = lastStates[index] || false;
-
-      // Log on state change
-      if (isPressed && !wasPressed) {
-        console.log(
-          `🎮 [VR] ${hand} Controller - Button ${index} PRESSED (value: ${button.value.toFixed(2)})`
-        );
-      } else if (!isPressed && wasPressed) {
-        console.log(`🎮 [VR] ${hand} Controller - Button ${index} RELEASED`);
-      }
-
-      // Log analog triggers (continuous)
-      if (button.value > 0.1 && button.value < 1.0) {
-        const lastValue = lastStates[index] ? 1 : 0;
-        if (Math.abs(button.value - lastValue) > 0.1) {
-          console.log(`[VR] ${hand} Trigger ${index}: ${button.value.toFixed(2)}`);
-        }
-      }
-    });
-
-    // Update last states
-    this.lastButtonStates.set(
-      key,
-      gamepad.buttons.map((b) => b.pressed)
-    );
+    // Apply yaw rotation to rig quaternion
+    this.cameraRig.quaternion.multiplyQuaternions(yawQuat, this.cameraRig.quaternion);
   }
 
   /**
