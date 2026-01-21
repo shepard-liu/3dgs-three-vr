@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="WebXR 3D Gaussian Splats Viewer" />
+  <title>WebXR 3DGS Viewer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
+        'Cantarell', sans-serif;
+      overflow: hidden;
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    #canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #ui {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      font-size: 14px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #info {
+      background: rgba(0, 0, 0, 0.7);
+      padding: 15px;
+      border-radius: 8px;
+      backdrop-filter: blur(10px);
+      max-width: 400px;
+      pointer-events: auto;
+    }
+
+    #controls {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 15px;
+      border-radius: 8px;
+      backdrop-filter: blur(10px);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      z-index: 10;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #model-url {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #667eea;
+      background: rgba(102, 126, 234, 0.1);
+      color: white;
+      font-size: 13px;
+      min-width: 250px;
+      font-family: 'Courier New', monospace;
+      transition: all 0.3s ease;
+    }
+
+    #model-url::placeholder {
+      color: #888;
+    }
+
+    #model-url:focus {
+      outline: none;
+      background: rgba(102, 126, 234, 0.2);
+      box-shadow: 0 0 8px rgba(102, 126, 234, 0.4);
+    }
+
+    #stats {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 12px 15px;
+      border-radius: 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .stat-label {
+      color: #888;
+    }
+
+    .stat-value {
+      color: #0f0;
+      font-weight: bold;
+    }
+
+    .warning {
+      background: rgba(255, 153, 0, 0.1);
+      border-left: 3px solid #ff9900;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 4px;
+      color: #ffb347;
+    }
+
+    .error {
+      background: rgba(255, 0, 0, 0.1);
+      border-left: 3px solid #ff0000;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 4px;
+      color: #ff6b6b;
+    }
+
+    .success {
+      background: rgba(0, 255, 0, 0.1);
+      border-left: 3px solid #00ff00;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 4px;
+      color: #6bff6b;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div id="ui">
+    <div id="info">
+      <h2 style="margin-bottom: 10px; font-size: 18px">WebXR 3DGS Viewer</h2>
+      <p id="status">Initializing...</p>
+      <div id="messages"></div>
+    </div>
+  </div>
+
+  <div id="stats">
+    <div><span class="stat-label">FPS:</span> <span class="stat-value" id="fps">0</span></div>
+    <div><span class="stat-label">Splats:</span> <span class="stat-value" id="splats">0</span></div>
+    <div><span class="stat-label">WebXR:</span> <span class="stat-value" id="xr-status">✗</span></div>
+    <div><span class="stat-label">Session:</span> <span class="stat-value" id="session-status">-</span></div>
+  </div>
+
+  <div id="controls">
+    <input
+      type="text"
+      id="model-url"
+      placeholder="Paste .ply/.spz URL here or leave empty for demo"
+    />
+    <button id="btn-load-model">Load  Model</button>
+    <button id="btn-toggle-vr">VR Mode</button>
+    <button id="btn-reset-view">Reset View</button>
+    <button id="btn-fullscreen">Fullscreen</button>
+  </div>
+
+  <script src="./index.ts"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "name": "webxr-3dgs-viewer",
+  "version": "1.0.0",
+  "description": "Production-ready WebXR viewer for 3D Gaussian Splats using Three.js and Spark",
+  "main": "dist/viewer.js",
+  "types": "dist/viewer.d.ts",
+  "scripts": {
+    "dev": "webpack serve --mode development --config webpack.config.js",
+    "build": "webpack --mode production --config webpack.config.js",
+    "build:dev": "webpack --mode development --config webpack.config.js",
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src --ext .ts,.tsx",
+    "format": "prettier --write \"src/**/*.{ts,tsx,json,md}\"",
+    "start": "npm run dev",
+    "serve": "http-server dist -p 8080 -c-1"
+  },
+  "type": "module",
+  "keywords": [
+    "webxr",
+    "3d",
+    "gaussian-splatting",
+    "three.js",
+    "vr",
+    "ar",
+    "3d-graphics"
+  ],
+  "author": "Shep",
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.178.0",
+    "@types/three": "^0.178.0",
+    "@sparkjsdev/spark": "^0.1.10"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.23.0",
+    "@babel/preset-env": "^7.23.0",
+    "@babel/preset-typescript": "^7.23.0",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "babel-loader": "^9.1.0",
+    "eslint": "^8.50.0",
+    "html-webpack-plugin": "^5.5.0",
+    "prettier": "^3.0.0",
+    "terser-webpack-plugin": "^5.3.0",
+    "ts-loader": "^9.5.0",
+    "typescript": "^5.2.0",
+    "webpack": "^5.89.0",
+    "webpack-cli": "^5.1.0",
+    "webpack-dev-server": "^4.15.0",
+    "http-server": "^14.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/webxr-3dgs-viewer"
+  }
+}
