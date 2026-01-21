@@ -4,6 +4,8 @@ A production-ready WebXR viewer for 3D Gaussian Splats visualization built with 
 
 NOTE: This project is a demo and uses AI heavily for code generation.
 
+[Online Demo](https://chat.vibe.org.cn/3dgs)
+
 ## Features
 
 - **WebXR Support**: VR and AR immersive experiences
