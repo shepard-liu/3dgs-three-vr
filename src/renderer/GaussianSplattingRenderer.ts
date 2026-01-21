@@ -82,7 +82,8 @@ export class GaussianSplattingRenderer {
    * Load demo model from example URL
    */
   public async loadDemo(onProgress?: (perc: number) => void): Promise<void> {
-    const demoURL = '/assets/butterfly.spz';
+    const basePath = (window as any).__BASE_PATH__ || '/3dgs/';
+    const demoURL = `${basePath}assets/butterfly.spz`;
     return this.loadFromURL(demoURL, onProgress);
   }
 

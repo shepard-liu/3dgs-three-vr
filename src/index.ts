@@ -149,6 +149,13 @@ class WebXRViewer {
   }
 
   /**
+   * Public method to load demo model
+   */
+  public async loadDemoModel(): Promise<void> {
+    await this.loadModel();
+  }
+
+  /**
    * Load a 3DGS model from URL or demo
    */
   private async loadModel(): Promise<void> {
@@ -298,6 +305,15 @@ document.addEventListener('DOMContentLoaded', () => {
   try {
     const app = new WebXRViewer();
     (window as any).webxrViewer = app;
+
+    // Auto-load the default butterfly.spz model when the page is ready
+    // Give it a small delay to ensure everything is fully rendered
+    setTimeout(() => {
+      console.log('Auto-loading default butterfly.spz model...');
+      app.loadDemoModel().catch((error) => {
+        console.error('Failed to auto-load demo model:', error);
+      });
+    }, 500);
   } catch (error) {
     console.error('Failed to initialize WebXR Viewer:', error);
     const messagesDiv = document.getElementById('messages');
